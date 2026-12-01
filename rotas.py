@@ -1,5 +1,6 @@
 import json
 from urllib.parse import parse_qs
+from paciente import ConflitoEstadoError
 from repositorio import (
     carregar_pacientes,
     cadastrar_paciente,
@@ -14,11 +15,14 @@ def ler_dados_post(corpo_texto: str) -> dict:
     texto = corpo_texto.strip()
     if not texto:
         return {}
-    if texto.startswith("{"):
+    if texto.startswith("{") or texto.startswith("["):
         try:
-            return json.loads(texto)
+            dados = json.loads(texto)
         except json.JSONDecodeError:
             raise ValueError("JSON inválido.")
+        if not isinstance(dados, dict):
+            raise ValueError("O corpo JSON deve ser um objeto.")
+        return dados
     return {k: v[0] for k, v in parse_qs(texto).items()}
 
 def obter_estatisticas() -> dict:
@@ -32,7 +36,7 @@ def obter_estatisticas() -> dict:
         },
         "por_prioridade": {
             "vermelho": sum(1 for p in pacientes if p.prioridade == "vermelho"),
-            "laranja": sum(1 for p in pacientes if p.prioridade == "laranja"),
+            "amarelo": sum(1 for p in pacientes if p.prioridade == "amarelo"),
             "verde": sum(1 for p in pacientes if p.prioridade == "verde"),
         },
     }
@@ -140,6 +144,8 @@ def rotear(metodo: str, caminho: str, corpo_texto: str) -> bytes:
                 if not finalizado:
                     return resposta_json({"erro": "Paciente não encontrado"}, "404 Not Found")
                 return resposta_json(finalizado)
+            except ConflitoEstadoError as e:
+                return resposta_json({"erro": str(e)}, "409 Conflict")
             except ValueError as e:
                 return resposta_json({"erro": str(e)}, "400 Bad Request")
 

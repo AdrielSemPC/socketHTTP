@@ -2,12 +2,6 @@
 import socket
 import json
 
-dados = {
-    "nome": "Carlos Souza",
-    "sintomas": "Tosse seca",
-    "prioridade": "verde"
-}
-
 ip = "127.0.0.1"
 port = 8080
 
@@ -46,47 +40,70 @@ def enviar_requisicao(metodo, caminho="/", dados=None):
     print("\n=== Corpo recebido ===\n")
     print(corpo.decode("utf-8"))
 
+# ==============================================================================
+# 1. ESTADO INICIAL E FILA VAZIA
+# ==============================================================================
+enviar_requisicao("GET", "/fila")           # 200 OK (HTML vazio)
+enviar_requisicao("GET", "/estatisticas")   # 200 OK (JSON zerado)
+enviar_requisicao("POST", "/chamar")        # 404 Not Found (nenhum paciente EM_FILA)
 
-# 1. GET de /
-enviar_requisicao("GET", "/")
+# ==============================================================================
+# 2. CADASTRO EM LOTE (TESTE DA HEAP: PRIORIDADE + FIFO)
+# ==============================================================================
+# Ordem de chegada:
+# ID 1: Ana (verde)      -> deve ser a 4ª chamada
+# ID 2: Carlos (verde)   -> deve ser o 5º chamado (FIFO após Ana)
+# ID 3: Mariana (amarelo)-> deve ser a 3ª chamada
+# ID 4: Joao (vermelho)  -> deve ser o 1º chamado (emergência + chegou antes)
+# ID 5: Beatriz (vermelho)-> deve ser a 2ª chamada (emergência + FIFO após Joao)
 
-# 2. GET de /fila
-enviar_requisicao("GET", "/fila")
-
-# 3. GET de /pacientes
-enviar_requisicao("GET", "/pacientes")
-
-# 4. GET de /pacientes/<id> (exemplo com id 1)
-enviar_requisicao("GET", "/pacientes/1")
-
-# 5. 5 registros novos em POST (2 verdes, 1 amarelo, 1 vermelho + 1 extra para fechar os 5)
-enviar_requisicao("POST", "/pacientes", "nome=Ana+Silva&sintomas=Dor+de+cabeca+leve&prioridade=verde")
-enviar_requisicao("POST", "/pacientes", "nome=Carlos+Souza&sintomas=Tosse+seca&prioridade=verde")
-enviar_requisicao("POST", "/pacientes", "nome=Mariana+Costa&sintomas=Febre+alta+e+calafrios&prioridade=amarelo")
+enviar_requisicao("POST", "/pacientes", json.dumps({"nome": "Ana Silva", "sintomas": "Dor de cabeca leve", "prioridade": "verde"}))
+enviar_requisicao("POST", "/pacientes", json.dumps({"nome": "Carlos Souza", "sintomas": "Tosse seca", "prioridade": "verde"}))
+enviar_requisicao("POST", "/pacientes", json.dumps({"nome": "Mariana Costa", "sintomas": "Febre alta", "prioridade": "amarelo"}))
 enviar_requisicao("POST", "/pacientes", "nome=Joao+Pereira&sintomas=Dor+no+peito+intensa&prioridade=vermelho")
-enviar_requisicao("POST", "/pacientes", "nome=Beatriz+Lima&sintomas=Corte+superficial+no+dedo&prioridade=verde")
+enviar_requisicao("POST", "/pacientes", "nome=Beatriz+Lima&sintomas=Falta+de+ar+severa&prioridade=vermelho")
 
-# 6. 2 registros novos em POST usando JSON (um via import, outro manual)
-enviar_requisicao("POST", "/pacientes", '{"nome": "Mariana Lima", "sintomas": "Dor torácica intensa", "prioridade": "vermelho"}')
-enviar_requisicao("POST", "/pacientes", '{"nome": "Roberto Alves", "sintomas": "Febre alta e tontura", "prioridade": "laranja"}')
-
-# 7. GET de /fila novamente
+# Verifica se /fila exibe: Joao (1º), Beatriz (2º), Mariana (3º), Ana (4º), Carlos (5º)
 enviar_requisicao("GET", "/fila")
 
-# 8. POST /chamar (sem corpo de dados, apenas dispara a ação)
-enviar_requisicao("POST", "/chamar")
+# ==============================================================================
+# 3. TESTES DE VALIDAÇÃO DE ENTRADA (400 BAD REQUEST)
+# ==============================================================================
+enviar_requisicao("POST", "/pacientes", '{"nome": "Incompleto"}')                                      # 400 (campos faltando)
+enviar_requisicao("POST", "/pacientes", '{"nome": "Teste", "sintomas": "Dor", "prioridade": "roxo"}')    # 400 (prioridade inválida)
+enviar_requisicao("POST", "/pacientes", '{json quebrado')                                               # 400 (JSON malformado)
 
-# 9. POST /pacientes/<id>/finalizar (exemplo finalizando o id 4, que era vermelho)
-enviar_requisicao("POST", "/pacientes/4/finalizar")
+# ==============================================================================
+# 4. FLUXO DA HEAP E MÁQUINA DE ESTADOS (EM_FILA -> EM_ATENDIMENTO -> ATENDIDO)
+# ==============================================================================
+# Chama o 1º da heap (deve retornar ID 4 - Joao Pereira, vermelho)
+enviar_requisicao("POST", "/chamar")        # 200 OK (estado -> EM_ATENDIMENTO)
 
-# 10. POST /pacientes/<id>/finalizar (enviando o prognóstico na finalização do atendimento)
-enviar_requisicao("POST", "/pacientes/4/finalizar", "prognostico=Paciente+estabilizado+e+encaminhado+para+internacao")
+# Tenta finalizar SEM prognóstico (deve falhar com 400 Bad Request)
+enviar_requisicao("POST", "/pacientes/4/finalizar", '{}')
 
-# 11. POST /pacientes/<id> (atualizando dados e prognóstico de um paciente existente, ex: id 3)
-enviar_requisicao("POST", "/pacientes/3", "nome=Mariana+Costa&sintomas=Febre+controlada&prioridade=verde&prognostico=Alta+apos+medicacao")
+# Finaliza corretamente o ID 4 (EM_ATENDIMENTO -> ATENDIDO)
+enviar_requisicao("POST", "/pacientes/4/finalizar", '{"prognostico": "Estabilizado e encaminhado"}')  # 200 OK
 
-# 12. GET /pacientes/<id> em um endereço inexistente (999)
-enviar_requisicao("GET", "/pacientes/999")
+# Consulta individual do paciente atendido (deve conter o prognostico)
+enviar_requisicao("GET", "/pacientes/4")    # 200 OK
 
-# 13. GET /estatisticias (obtém os dados sobre as consultas)
-enviar_requisicao("GET", "/estatisticas")
+# Chama o 2º da heap (deve retornar ID 5 - Beatriz Lima, vermelho, desempate FIFO)
+enviar_requisicao("POST", "/chamar")        # 200 OK
+
+# ==============================================================================
+# 5. TESTES DE VIOLAÇÃO DA MÁQUINA DE ESTADOS (DEVEM RETORNAR 409 CONFLICT)
+# ==============================================================================
+# Caso A: Tentar finalizar paciente que ainda está EM_FILA (ID 1 - Ana)
+enviar_requisicao("POST", "/pacientes/1/finalizar", '{"prognostico": "Tentativa invalida"}')          # 409 Conflict
+
+# Caso B: Tentar finalizar novamente paciente que já está ATENDIDO (ID 4 - Joao)
+enviar_requisicao("POST", "/pacientes/4/finalizar", '{"prognostico": "Tentativa duplicada"}')           # 409 Conflict
+
+# ==============================================================================
+# 6. ERROS DE ROTA E MÉTODO (404 / 405) + PAINEL FINAL
+# ==============================================================================
+enviar_requisicao("GET", "/pacientes/999")  # 404 Not Found (ID inexistente)
+enviar_requisicao("GET", "/rota_invalida")  # 404 Not Found
+enviar_requisicao("DELETE", "/pacientes")   # 405 Method Not Allowed
+enviar_requisicao("GET", "/estatisticas")   # 200 OK (3 EM_FILA, 1 EM_ATENDIMENTO, 1 ATENDIDO)

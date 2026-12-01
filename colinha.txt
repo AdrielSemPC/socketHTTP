@@ -1,382 +1,91 @@
 ================================================================================
-
-GUIA DE TESTES DA API - MICROSUS (cURL e Postman)
-
-Servidor base: http://127.0.0.1:8080
-
-
-Nota: Gerado pelo Gemini para fins de testes
-
+COLA DE TESTES API - MICROSUS (cURL / Postman) - Gerado via Gemini
+Base: http://127.0.0.1:8080
 ================================================================================
 
-
-
-DICA: A flag "-i" no cURL exibe tanto os cabeçalhos HTTP (status code, Content-Type)
-
-quanto o corpo da resposta. No Postman, você pode clicar em "Import" e colar 
-
-qualquer comando cURL abaixo diretamente.
-
-
-
---------------------------------------------------------------------------------
-
-1. GET / (Página inicial)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/
-
-
-
-
-
---------------------------------------------------------------------------------
-
-2. GET /fila (Fila ordenada por prioridade - Retorna HTML)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/fila
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/fila
-
-
-
-
-
---------------------------------------------------------------------------------
-
-3. GET /pacientes (Listagem geral)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/pacientes
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/pacientes
-
-
-
-
-
---------------------------------------------------------------------------------
-
-4. GET /pacientes/<id> (Consulta de paciente específico - Retorna JSON)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/pacientes/1
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/pacientes/1
-
-
-
-
-
---------------------------------------------------------------------------------
-
-5. POST /pacientes (Cadastro via Form URL-Encoded - Retorna JSON)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "nome=Ana+Silva&sintomas=Dor+de+cabeca+leve&prioridade=verde"
-
-
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "nome=Carlos+Souza&sintomas=Tosse+seca&prioridade=verde"
-
-
-
-# Teste de validação (prioridade "amarelo" inválida -> deve retornar 400 Bad Request):
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "nome=Mariana+Costa&sintomas=Febre+alta+e+calafrios&prioridade=amarelo"
-
-
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "nome=Joao+Pereira&sintomas=Dor+no+peito+intensa&prioridade=vermelho"
-
-
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "nome=Beatriz+Lima&sintomas=Corte+superficial+no+dedo&prioridade=verde"
-
-
-
-Postman:
-
-- Método: POST
-
-- URL: http://127.0.0.1:8080/pacientes
-
-- Body: Selecione "x-www-form-urlencoded" e preencha as chaves: nome, sintomas, prioridade.
-
-
-
-
-
---------------------------------------------------------------------------------
-
-6. POST /pacientes (Cadastro via JSON - Retorna JSON)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/json" \
-
-  -d '{"nome": "Mariana Lima", "sintomas": "Dor torácica intensa", "prioridade": "vermelho"}'
-
-
-
-curl -i -X POST http://127.0.0.1:8080/pacientes \
-
-  -H "Content-Type: application/json" \
-
-  -d '{"nome": "Roberto Alves", "sintomas": "Febre alta e tontura", "prioridade": "laranja"}'
-
-
-
-Postman:
-
-- Método: POST
-
-- URL: http://127.0.0.1:8080/pacientes
-
-- Body: Selecione "raw" -> mude o formato à direita para "JSON" e cole o objeto {...}.
-
-
-
-
-
---------------------------------------------------------------------------------
-
-7. GET /fila (Verificar fila ordenada após os cadastros)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/fila
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/fila
-
-
-
-
-
---------------------------------------------------------------------------------
-
-8. POST /chamar (Chamar próximo da fila via Heap -> EM_ATENDIMENTO)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i -X POST http://127.0.0.1:8080/chamar
-
-
-
-Postman:
-
-- Método: POST
-
-- URL: http://127.0.0.1:8080/chamar
-
-- Body: Deixe em "none".
-
-
-
-
-
---------------------------------------------------------------------------------
-
-9. POST /pacientes/<id>/finalizar (Sem prognóstico -> deve retornar 400 Bad Request)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i -X POST http://127.0.0.1:8080/pacientes/4/finalizar
-
-
-
-Postman:
-
-- Método: POST
-
-- URL: http://127.0.0.1:8080/pacientes/4/finalizar
-
-- Body: Deixe em "none".
-
-
-
-
-
---------------------------------------------------------------------------------
-
-10. POST /pacientes/<id>/finalizar (Com prognóstico -> ATENDIDO)
-
---------------------------------------------------------------------------------
-
-cURL (via Form URL-Encoded):
-
-curl -i -X POST http://127.0.0.1:8080/pacientes/4/finalizar \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "prognostico=Paciente+estabilizado+e+encaminhado+para+internacao"
-
-
-
-cURL (via JSON):
-
-curl -i -X POST http://127.0.0.1:8080/pacientes/4/finalizar \
-
-  -H "Content-Type: application/json" \
-
-  -d '{"prognostico": "Paciente estabilizado e encaminhado para internacao"}'
-
-
-
-Postman:
-
-- Método: POST
-
-- URL: http://127.0.0.1:8080/pacientes/4/finalizar
-
-- Body: Selecione "raw" (JSON) ou "x-www-form-urlencoded" e envie o campo "prognostico".
-
-
-
-
-
---------------------------------------------------------------------------------
-
-11. POST /pacientes/<id> (Rota desativada -> deve retornar 404 Not Found)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i -X POST http://127.0.0.1:8080/pacientes/3 \
-
-  -H "Content-Type: application/x-www-form-urlencoded" \
-
-  -d "nome=Mariana+Costa&sintomas=Febre+controlada&prioridade=verde&prognostico=Alta+apos+medicacao"
-
-
-
-Postman:
-
-- Método: POST
-
-- URL: http://127.0.0.1:8080/pacientes/3
-
-- Body: "x-www-form-urlencoded".
-
-
-
-
-
---------------------------------------------------------------------------------
-
-12. GET /pacientes/<id> inexistente (Deve retornar 404 Not Found)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/pacientes/999
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/pacientes/999
-
-
-
-
-
---------------------------------------------------------------------------------
-
-13. GET /estatisticas (Painel de estatísticas - Retorna JSON)
-
---------------------------------------------------------------------------------
-
-cURL:
-
-curl -i http://127.0.0.1:8080/estatisticas
-
-
-
-Postman:
-
-- Método: GET
-
-- URL: http://127.0.0.1:8080/estatisticas
+1. GET /fila
+cURL:    curl -i http://127.0.0.1:8080/fila
+Postman: GET http://127.0.0.1:8080/fila
+
+2. GET /estatisticas
+cURL:    curl -i http://127.0.0.1:8080/estatisticas
+Postman: GET http://127.0.0.1:8080/estatisticas
+
+3. POST /chamar
+cURL:    curl -i -X POST http://127.0.0.1:8080/chamar
+Postman: POST http://127.0.0.1:8080/chamar | Body (none): (vazio)
+
+4. POST /pacientes (JSON)
+cURL:    curl -i -X POST http://127.0.0.1:8080/pacientes -H "Content-Type: application/json" -d "{\"nome\": \"Ana Silva\", \"sintoma\": \"Dor de cabeca leve\", \"prioridade\": \"verde\"}"
+         curl -i -X POST http://127.0.0.1:8080/pacientes -H "Content-Type: application/json" -d "{\"nome\": \"Carlos Souza\", \"sintoma\": \"Tosse seca\", \"prioridade\": \"verde\"}"
+         curl -i -X POST http://127.0.0.1:8080/pacientes -H "Content-Type: application/json" -d "{\"nome\": \"Mariana Costa\", \"sintoma\": \"Febre alta\", \"prioridade\": \"amarelo\"}"
+Postman: POST http://127.0.0.1:8080/pacientes | Body (raw - JSON):
+         {"nome": "Ana Silva", "sintoma": "Dor de cabeca leve", "prioridade": "verde"}
+         {"nome": "Carlos Souza", "sintoma": "Tosse seca", "prioridade": "verde"}
+         {"nome": "Mariana Costa", "sintoma": "Febre alta", "prioridade": "amarelo"}
+
+5. POST /pacientes (Form)
+cURL:    curl -i -X POST http://127.0.0.1:8080/pacientes -d "nome=Joao+Pereira&sintoma=Dor+no+peito+intensa&prioridade=vermelho"
+         curl -i -X POST http://127.0.0.1:8080/pacientes -d "nome=Beatriz+Lima&sintoma=Falta+de+ar+severa&prioridade=vermelho"
+Postman: POST http://127.0.0.1:8080/pacientes | Body (x-www-form-urlencoded):
+         nome: Joao Pereira | sintoma: Dor no peito intensa | prioridade: vermelho
+         nome: Beatriz Lima | sintoma: Falta de ar severa | prioridade: vermelho
+
+6. GET /fila
+cURL:    curl -i http://127.0.0.1:8080/fila
+Postman: GET http://127.0.0.1:8080/fila
+
+7. POST /pacientes (400 Bad Request)
+cURL:    curl -i -X POST http://127.0.0.1:8080/pacientes -H "Content-Type: application/json" -d "{\"nome\": \"Incompleto\"}"
+         curl -i -X POST http://127.0.0.1:8080/pacientes -H "Content-Type: application/json" -d "{\"nome\": \"Teste\", \"sintoma\": \"Dor\", \"prioridade\": \"roxo\"}"
+         curl -i -X POST http://127.0.0.1:8080/pacientes -H "Content-Type: application/json" -d "{json quebrado"
+Postman: POST http://127.0.0.1:8080/pacientes | Body (raw - JSON):
+         {"nome": "Incompleto"}
+         {"nome": "Teste", "sintoma": "Dor", "prioridade": "roxo"}
+         {json quebrado
+
+8. POST /chamar
+cURL:    curl -i -X POST http://127.0.0.1:8080/chamar
+Postman: POST http://127.0.0.1:8080/chamar | Body (none): (vazio)
+
+9. POST /pacientes/4/finalizar (400 Bad Request)
+cURL:    curl -i -X POST http://127.0.0.1:8080/pacientes/4/finalizar -H "Content-Type: application/json" -d "{}"
+Postman: POST http://127.0.0.1:8080/pacientes/4/finalizar | Body (raw - JSON):
+         {}
+
+10. POST /pacientes/4/finalizar (200 OK)
+cURL:    curl -i -X POST http://127.0.0.1:8080/pacientes/4/finalizar -H "Content-Type: application/json" -d "{\"prognostico\": \"Estabilizado e encaminhado\"}"
+Postman: POST http://127.0.0.1:8080/pacientes/4/finalizar | Body (raw - JSON):
+         {"prognostico": "Estabilizado e encaminhado"}
+
+11. GET /pacientes/4
+cURL:    curl -i http://127.0.0.1:8080/pacientes/4
+Postman: GET http://127.0.0.1:8080/pacientes/4
+
+12. POST /chamar
+cURL:    curl -i -X POST http://127.0.0.1:8080/chamar
+Postman: POST http://127.0.0.1:8080/chamar | Body (none): (vazio)
+
+13. POST /pacientes/<id>/finalizar (409 Conflict)
+cURL:    curl -i -X POST http://127.0.0.1:8080/pacientes/1/finalizar -H "Content-Type: application/json" -d "{\"prognostico\": \"Tentativa invalida\"}"
+         curl -i -X POST http://127.0.0.1:8080/pacientes/4/finalizar -H "Content-Type: application/json" -d "{\"prognostico\": \"Tentativa duplicada\"}"
+Postman: POST http://127.0.0.1:8080/pacientes/1/finalizar | Body (raw - JSON):
+         {"prognostico": "Tentativa invalida"}
+         POST http://127.0.0.1:8080/pacientes/4/finalizar | Body (raw - JSON):
+         {"prognostico": "Tentativa duplicada"}
+
+14. GET /pacientes/999
+cURL:    curl -i http://127.0.0.1:8080/pacientes/999
+Postman: GET http://127.0.0.1:8080/pacientes/999
+
+15. GET /rota_invalida
+cURL:    curl -i http://127.0.0.1:8080/rota_invalida
+Postman: GET http://127.0.0.1:8080/rota_invalida
+
+16. DELETE /pacientes
+cURL:    curl -i -X DELETE http://127.0.0.1:8080/pacientes
+Postman: DELETE http://127.0.0.1:8080/pacientes
+
+17. GET /estatisticas
+cURL:    curl -i http://127.0.0.1:8080/estatisticas
+Postman: GET http://127.0.0.1:8080/estatisticas

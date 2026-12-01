@@ -9,7 +9,7 @@ ARQUIVO_JSON = "pacientes.json"
 
 PESO_PRIORIDADE = {
     "vermelho": 1,
-    "laranja": 2,
+    "amarelo": 2,
     "verde": 3,
 }
 
@@ -26,13 +26,6 @@ def carregar_pacientes() -> list[Paciente]:
             return [Paciente(**item) for item in json.load(f)]
         except json.JSONDecodeError:
             return []
-
-
-def buscar_paciente_por_id(id_paciente: int) -> Paciente | None:
-    for p in carregar_pacientes():
-        if p.id == int(id_paciente):
-            return p
-    return None
 
 
 def salvar_pacientes(pacientes: list[Paciente]):
@@ -52,12 +45,23 @@ def buscar_paciente_por_id(id_paciente: int) -> Paciente | None:
 
 
 def cadastrar_paciente(dados_post: dict) -> dict:
+    if "estado" in dados_post:
+        estado_enviado = str(dados_post["estado"]).strip().upper()
+        if estado_enviado != "EM_FILA":
+            raise ValueError(
+                f"Não é permitido cadastrar paciente diretamente como '{estado_enviado}'. O estado inicial deve ser 'EM_FILA'."
+            )
+    
+    for campo in ("nome", "sintomas", "prioridade"):
+        if campo not in dados_post:
+            raise ValueError(f"Campo obrigatório ausente: '{campo}'.")
+    
     pacientes = carregar_pacientes()
     novo = Paciente(
         id=proximo_id(pacientes),
-        nome=dados_post.get("nome", ""),
-        sintomas=dados_post.get("sintomas", ""),
-        prioridade=dados_post.get("prioridade", "verde"),
+        nome=dados_post["nome"],
+        sintomas=dados_post["sintomas"],
+        prioridade=dados_post["prioridade"],
     )
     pacientes.append(novo)
     salvar_pacientes(pacientes)
@@ -102,8 +106,8 @@ def chamar_paciente(id_paciente: int) -> dict | None:
 
 
 def finalizar_atendimento(id_paciente: int, dados_post: dict) -> dict | None:
-    prognostico = str(dados_post.get("prognostico", "")).strip()
-    if not prognostico:
+    prognostico = dados_post.get("prognostico", "")
+    if not isinstance(prognostico, str) or not prognostico.strip():
         raise ValueError("O prognóstico é obrigatório para finalizar o atendimento.")
     
     pacientes = carregar_pacientes()
